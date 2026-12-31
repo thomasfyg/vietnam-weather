@@ -1,0 +1,20 @@
+{
+  "name": "Vietnam weather",
+  "short_name": "VN weather",
+  "description": "The weather around Vietnam, north to south: sun, cold nights, rain and mountain views. Works offline.",
+  "id": "/vietnam-weather/",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#2B3990",
+  "theme_color": "#2B3990",
+  "lang": "en",
+  "dir": "ltr",
+  "categories": ["weather", "travel"],
+  "icons": [
+    {"src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any"},
+    {"src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any"},
+    {"src": "icons/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable"}
+  ]
+}

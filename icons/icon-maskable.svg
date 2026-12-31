@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" width="512" height="512" viewBox="0 0 512 512"><g transform="translate(256 256) scale(.72) translate(-256 -286)">
+  <rect x="-600" y="-600" width="1712" height="1712" fill="#2B3990"/>
+  <circle cx="212" cy="196" r="156" fill="#FFFFFF" opacity=".07"/>
+  <circle cx="212" cy="196" r="124" fill="#FFFFFF" opacity=".1"/>
+  <circle cx="212" cy="196" r="92" fill="#FFD25A"/>
+  <path fill="#FFFFFF" stroke="#2B3990" stroke-width="1.1" transform="translate(196 84) scale(12.5)" d="M7 18.5a4.5 4.5 0 0 1-.6-8.96A6 6 0 0 1 17.9 10.1 4.25 4.25 0 0 1 17.5 18.5Z"/>
+  <path fill="#7C88CF" d="M-620 560V352L-20 352Q50 296 124 322Q196 262 262 312Q330 272 404 318Q474 300 532 352L1132 352V1200Z"/>
+  <g fill="#FFFFFF" opacity=".7"><rect x="34" y="350" width="232" height="15" rx="7.5"/><rect x="298" y="366" width="186" height="13" rx="6.5"/></g>
+  <path fill="#1E2A72" d="M-620 560V404L-20 404Q70 346 150 384Q232 322 304 368Q386 412 532 388L1132 388V1200Z"/>
+  <path fill="#141C55" d="M-620 560V450L-20 450Q120 394 270 430Q400 460 532 440L1132 440V1200Z"/>
+  <path fill="none" stroke="#7C88CF" stroke-width="5" stroke-linecap="round" opacity=".75" d="M16 462Q130 416 268 450Q396 478 502 462M58 494Q170 456 292 482Q400 502 486 492"/></g></svg>

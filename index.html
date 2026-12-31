@@ -1,0 +1,186 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; font-src 'self'; img-src 'self'; manifest-src 'self'; worker-src 'self'; connect-src 'self' https://api.open-meteo.com; base-uri 'none'; form-action 'none'">
+<title>Vietnam weather</title>
+<meta name="description" content="The weather around Vietnam, north to south: where it is sunny, where the nights are cold and whether the mountain views will show. Works offline and installs as an app.">
+<meta name="referrer" content="no-referrer">
+<meta name="theme-color" content="#2B3990" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#161B4F" media="(prefers-color-scheme: dark)">
+<meta name="color-scheme" content="light dark">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="VN weather">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="application-name" content="VN weather">
+<meta name="format-detection" content="telephone=no">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/favicon.svg" type="image/svg+xml">
+<link rel="icon" href="icons/favicon-32.png" sizes="32x32" type="image/png">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Vietnam weather">
+<meta property="og:description" content="The weather around Vietnam, north to south: sun, cold nights, rain and mountain views. Works offline.">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="A sun and a cloud over misty mountain ridges and rice terraces">
+<meta name="twitter:card" content="summary_large_image">
+<!-- ===== THE ONE PLACE WITH THE SITE'S FULL ADDRESS. Chat apps need a full address for the preview picture.
+     If the app moves, change these two lines (and the link in README.md). Everything else is relative. ===== -->
+<meta property="og:url" content="https://thomasfyg.github.io/vietnam-weather/">
+<meta property="og:image" content="https://thomasfyg.github.io/vietnam-weather/icons/og.png">
+<!-- ===== END ===== -->
+<link rel="preload" href="fonts/barlow-condensed-latin-700-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
+<!-- Shared drawings. The scene: the northern mountains at first light. Sun at the upper right, a far ridge in haze,
+     bands of mist, a nearer ridge, and rice terraces in front. The ridges repeat to the sides for wide screens. -->
+<svg class="defs" width="0" height="0" aria-hidden="true" focusable="false">
+  <defs>
+    <linearGradient id="vwTemp" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="56" y2="0">
+      <stop offset=".05" stop-color="#3D6FE0"/><stop offset=".29" stop-color="#2A9DB5"/><stop offset=".48" stop-color="#3BA864"/>
+      <stop offset=".64" stop-color="#D9A21B"/><stop offset=".79" stop-color="#E2702A"/><stop offset=".95" stop-color="#C8352A"/>
+    </linearGradient>
+    <path id="vwFar" class="s-far" d="M0 73V46L30 33Q38 29 46 34L70 45L104 20Q112 14 120 21L160 46L196 39L236 23Q244 18 252 25L290 44L330 35Q338 32 346 37L360 46V73Z"/>
+    <g id="vwMid"><path class="s-mid" d="M0 73V60L40 45Q48 41 56 46L84 60L128 35Q136 30 144 36L190 62L236 49Q244 46 252 50L284 62L324 47Q332 43 340 48L360 60V73Z"/><path class="s-lit" d="M136 32.6Q140.5 33.5 144 36L190 62L160 62ZM332 45Q336.5 45.6 340 48L360 60V62L346 62Z"/></g>
+    <g id="vwNear"><path class="s-near" d="M0 73V66Q40 50 92 59Q134 65 172 73ZM206 73Q268 54 330 61Q348 63 360 66V73Z"/><path class="s-terrace" d="M10 67.5Q48 56 94 63.5M34 70.5Q74 62 128 68.5M232 70Q280 58.5 334 64.5M270 72Q306 65.5 352 69"/></g>
+    <g id="vwMist" class="s-mist"><rect x="14" y="45" width="128" height="4.5" rx="2.25"/><rect x="176" y="49.5" width="152" height="3.5" rx="1.75"/><rect x="286" y="43" width="96" height="3.5" rx="1.75"/></g>
+    <g id="vwScene">
+      <g class="s-on by-night"><circle cx="24" cy="12" r="1.2"/><circle cx="70" cy="24" r="1"/><circle cx="118" cy="8" r="1.3"/><circle cx="176" cy="18" r="1"/><circle cx="226" cy="6" r="1.2"/><circle cx="336" cy="14" r="1.1"/><circle cx="-60" cy="16" r="1.2"/><circle cx="-150" cy="8" r="1"/><circle cx="-250" cy="22" r="1.2"/><circle cx="420" cy="20" r="1.1"/><circle cx="500" cy="8" r="1.3"/><circle cx="590" cy="18" r="1"/></g>
+      <g class="s-on by-day"><circle cx="288" cy="27" r="30" opacity=".07"/><circle cx="288" cy="27" r="22" opacity=".1"/></g>
+      <circle class="s-disc" cx="288" cy="27" r="14"/>
+      <circle class="s-sky by-night" cx="282" cy="23" r="12.5"/>
+      <use href="#vwFar" x="-1080"/><use href="#vwFar" x="-720"/><use href="#vwFar" x="-360"/><use href="#vwFar"/><use href="#vwFar" x="360"/><use href="#vwFar" x="720"/><use href="#vwFar" x="1080"/>
+      <use href="#vwMist" x="-720"/><use href="#vwMist" x="-360"/><use href="#vwMist"/><use href="#vwMist" x="360"/><use href="#vwMist" x="720"/>
+      <use href="#vwMid" x="-1080"/><use href="#vwMid" x="-720"/><use href="#vwMid" x="-360"/><use href="#vwMid"/><use href="#vwMid" x="360"/><use href="#vwMid" x="720"/><use href="#vwMid" x="1080"/>
+      <use href="#vwNear" x="-1080"/><use href="#vwNear" x="-720"/><use href="#vwNear" x="-360"/><use href="#vwNear"/><use href="#vwNear" x="360"/><use href="#vwNear" x="720"/><use href="#vwNear" x="1080"/>
+    </g>
+  </defs>
+</svg>
+
+<div class="app" id="app">
+  <header class="top">
+    <div class="bar">
+      <h1 class="mark"><b lang="vi">Thời tiết</b><span>Weather around Vietnam</span></h1>
+      <button class="tool" id="getBtn" type="button" aria-label="Install this app" hidden><svg width="22" height="22" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 3v10M5.5 9 10 13.5 14.5 9M4 17h12"/></svg></button>
+      <button class="tool" id="refresh" type="button" aria-label="Look for a newer forecast"><svg width="22" height="22" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M16.5 10a6.5 6.5 0 1 1-2-4.7M16.5 3v3.5H13"/></svg></button>
+      <button class="tool" id="about" type="button" aria-label="About this app and its forecast" aria-haspopup="dialog"><svg width="22" height="22" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="10" cy="10" r="7.5"/><path d="M10 9.5V14M10 6.2v.1"/></svg></button>
+    </div>
+    <div class="scene" aria-hidden="true"><svg viewBox="0 0 360 72" preserveAspectRatio="xMidYMax meet" aria-hidden="true" focusable="false"><use href="#vwScene"/></svg></div>
+  </header>
+
+  <p class="stat" id="stat" role="status" aria-live="polite"><span class="stat-mark" hidden>Saved</span><span class="stat-text">Getting the forecast…</span></p>
+
+  <div class="controls" id="controls" hidden>
+    <div class="days" id="days" role="group" aria-label="Day"></div>
+    <p class="day-line" id="dayLine" aria-live="polite"></p>
+    <div class="sorts" id="sorts" role="group" aria-label="Order of places">
+      <button type="button" data-sort="ns" aria-pressed="true">North to south</button>
+      <button type="button" data-sort="warm" aria-pressed="false">Warmest</button>
+      <button type="button" data-sort="dry" aria-pressed="false">Driest</button>
+    </div>
+  </div>
+
+  <main class="list" id="list" aria-label="Places"></main>
+
+  <section class="empty" id="empty" hidden>
+    <h2 id="emptyTitle">No forecast yet</h2>
+    <p id="emptyText"></p>
+    <button class="btn go" id="retry" type="button">Try again</button>
+  </section>
+
+  <footer class="foot">
+    <p><a href="https://open-meteo.com/" target="_blank" rel="noopener">Weather data by Open-Meteo.com</a></p>
+    <p>All times are Vietnam time.</p>
+  </footer>
+</div>
+
+<article class="place" id="place" hidden>
+  <header class="phead">
+    <div class="bar">
+      <button class="back" id="pback" type="button"><svg width="20" height="20" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m10 3-5 5 5 5"/></svg><span>All places</span></button>
+      <button class="tool star" id="pstar" type="button" aria-pressed="false" aria-label="Keep this place at the top"><svg viewBox="0 0 24 24" aria-hidden="true" focusable="false"><path class="star-shape" d="M12 3.2l2.6 5.5 6 .8-4.4 4.2 1.1 6-5.3-2.9-5.3 2.9 1.1-6-4.4-4.2 6-.8Z"/></svg></button>
+    </div>
+    <div class="ptitle">
+      <h1 id="pname" tabindex="-1"></h1>
+      <p class="pvi" id="pvi" lang="vi"></p>
+      <p class="pnote" id="pnote"></p>
+    </div>
+    <div class="pnow" id="pnow" hidden>
+      <p class="now-fig"><span class="sr">Now </span><span class="now-cap" aria-hidden="true">Now</span><span id="nowTemp"></span><span class="now-ico" id="nowIcon"></span></p>
+      <p class="now-sky" id="nowSky"></p>
+      <p class="now-more" id="nowMore"></p>
+    </div>
+    <p class="pnone" id="pnone" hidden></p>
+    <div class="scene" aria-hidden="true"><svg viewBox="0 0 360 72" preserveAspectRatio="xMidYMax meet" aria-hidden="true" focusable="false"><use href="#vwScene"/></svg></div>
+  </header>
+
+  <p class="stat" id="pstat"><span class="stat-mark" hidden>Saved</span><span class="stat-text"></span></p>
+
+  <section class="empty" id="pempty" hidden>
+    <p id="pemptyText"></p>
+  </section>
+
+  <div class="pbody" id="pbody" hidden>
+    <div class="days" id="pdays" role="group" aria-label="Day"></div>
+
+    <section class="card" aria-labelledby="pdayTitle">
+      <h2 id="pdayTitle"></h2>
+      <p class="quiet" id="punsure" hidden>This far ahead the forecast is less certain. Read it as a guide.</p>
+      <div class="dayhead">
+        <span class="ico big" id="pdayIcon"></span>
+        <p class="daysky" id="pdaySky"></p>
+        <p class="daytemps" id="pdayTemps"></p>
+      </div>
+      <dl class="facts" id="pfacts"></dl>
+      <p class="quiet" id="pdoubt" hidden></p>
+    </section>
+
+    <section class="card" aria-labelledby="phoursTitle">
+      <h2 id="phoursTitle">Hour by hour</h2>
+      <ol class="hours" id="phours" tabindex="0" aria-label="Hour by hour. Swipe sideways for later hours."></ol>
+      <p class="quiet" id="phoursNone" hidden>No hours left to show for this day.</p>
+      <p class="quiet" id="phoursKey"></p>
+    </section>
+
+    <section class="card" aria-labelledby="paheadTitle">
+      <h2 id="paheadTitle">The days ahead</h2>
+      <ul class="aheads" id="pahead"></ul>
+    </section>
+  </div>
+
+  <footer class="foot">
+    <p><a href="https://open-meteo.com/" target="_blank" rel="noopener">Weather data by Open-Meteo.com</a></p>
+    <p>All times are Vietnam time. <button class="linkish" id="pabout" type="button" aria-haspopup="dialog">About the forecast</button></p>
+  </footer>
+</article>
+
+<p class="sr" id="say" role="status" aria-live="polite"></p>
+
+<div class="veil" id="veil" hidden>
+  <div class="sheet" id="sheet" role="dialog" aria-modal="true" aria-labelledby="sheetTitle" tabindex="-1">
+    <div class="sheet-head">
+      <h2 id="sheetTitle">About the forecast</h2>
+      <button class="x" id="sheetClose" type="button" aria-label="Close"><svg width="20" height="20" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M4 4l12 12M16 4 4 16"/></svg></button>
+    </div>
+    <p>A forecast for 17 places, north to south, for today and the nine days after. It is a forecast: it says what is likely, and the last three days are the least certain.</p>
+    <p class="fine"><b>Sky</b> is judged from the daylight hours only, so a foggy dawn doesn’t hide a sunny day. <b>Rain</b> is put in one word from the amount and the chance together. <b>Mountain views</b> are judged from how far you can see and how low the cloud sits in the daylight hours. <b>Cold night</b> means 12° or lower.</p>
+    <p class="fine">The app looks for a newer forecast when you open it, if the one it has is more than 20 minutes old. It keeps the last one on this phone for when there is no signal, and always says when it was fetched. All times are Vietnam time, whatever the phone is set to.</p>
+    <div class="inst" id="inst" hidden>
+      <b id="instTitle">Keep it on your phone</b>
+      <p id="instText"></p>
+      <div class="rowb">
+        <button class="btn" id="instHide" type="button">Don’t show this again</button>
+        <button class="btn go" id="instGo" type="button" hidden>Install</button>
+      </div>
+    </div>
+    <p class="fine credit"><a href="https://open-meteo.com/" target="_blank" rel="noopener">Weather data by Open-Meteo.com</a>, used under the <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener">Creative Commons Attribution 4.0 licence</a>. This app rounds the figures and sums them up in words; the wording is the app’s own, not Open-Meteo’s. No adverts, no tracking, no account.</p>
+  </div>
+</div>
+
+<script src="app.js"></script>
+</body>
+</html>
