@@ -7,9 +7,8 @@
 <title>Vietnam weather</title>
 <meta name="description" content="The weather around Vietnam, north to south: where it is sunny, where the nights are cold and whether the mountain views will show. Works offline and installs as an app.">
 <meta name="referrer" content="no-referrer">
-<meta name="theme-color" content="#2B3990" media="(prefers-color-scheme: light)">
-<meta name="theme-color" content="#161B4F" media="(prefers-color-scheme: dark)">
-<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#CBE4F1">
+<meta name="color-scheme" content="only light">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="VN weather">
@@ -41,7 +40,7 @@
 <svg class="defs" width="0" height="0" aria-hidden="true" focusable="false">
   <defs>
     <linearGradient id="vwTemp" gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="56" y2="0">
-      <stop offset=".05" stop-color="#3D6FE0"/><stop offset=".29" stop-color="#2A9DB5"/><stop offset=".48" stop-color="#3BA864"/>
+      <stop offset=".05" stop-color="#2F7FD6"/><stop offset=".29" stop-color="#2A9DB5"/><stop offset=".48" stop-color="#3BA864"/>
       <stop offset=".64" stop-color="#D9A21B"/><stop offset=".79" stop-color="#E2702A"/><stop offset=".95" stop-color="#C8352A"/>
     </linearGradient>
     <path id="vwFar" class="s-far" d="M0 73V46L30 33Q38 29 46 34L70 45L104 20Q112 14 120 21L160 46L196 39L236 23Q244 18 252 25L290 44L330 35Q338 32 346 37L360 46V73Z"/>
@@ -49,10 +48,8 @@
     <g id="vwNear"><path class="s-near" d="M0 73V66Q40 50 92 59Q134 65 172 73ZM206 73Q268 54 330 61Q348 63 360 66V73Z"/><path class="s-terrace" d="M10 67.5Q48 56 94 63.5M34 70.5Q74 62 128 68.5M232 70Q280 58.5 334 64.5M270 72Q306 65.5 352 69"/></g>
     <g id="vwMist" class="s-mist"><rect x="14" y="45" width="128" height="4.5" rx="2.25"/><rect x="176" y="49.5" width="152" height="3.5" rx="1.75"/><rect x="286" y="43" width="96" height="3.5" rx="1.75"/></g>
     <g id="vwScene">
-      <g class="s-on by-night"><circle cx="24" cy="12" r="1.2"/><circle cx="70" cy="24" r="1"/><circle cx="118" cy="8" r="1.3"/><circle cx="176" cy="18" r="1"/><circle cx="226" cy="6" r="1.2"/><circle cx="336" cy="14" r="1.1"/><circle cx="-60" cy="16" r="1.2"/><circle cx="-150" cy="8" r="1"/><circle cx="-250" cy="22" r="1.2"/><circle cx="420" cy="20" r="1.1"/><circle cx="500" cy="8" r="1.3"/><circle cx="590" cy="18" r="1"/></g>
-      <g class="s-on by-day"><circle cx="288" cy="27" r="30" opacity=".07"/><circle cx="288" cy="27" r="22" opacity=".1"/></g>
+      <g class="s-glow"><circle cx="288" cy="27" r="30" fill-opacity=".22"/><circle cx="288" cy="27" r="22" fill-opacity=".34"/></g>
       <circle class="s-disc" cx="288" cy="27" r="14"/>
-      <circle class="s-sky by-night" cx="282" cy="23" r="12.5"/>
       <use href="#vwFar" x="-1080"/><use href="#vwFar" x="-720"/><use href="#vwFar" x="-360"/><use href="#vwFar"/><use href="#vwFar" x="360"/><use href="#vwFar" x="720"/><use href="#vwFar" x="1080"/>
       <use href="#vwMist" x="-720"/><use href="#vwMist" x="-360"/><use href="#vwMist"/><use href="#vwMist" x="360"/><use href="#vwMist" x="720"/>
       <use href="#vwMid" x="-1080"/><use href="#vwMid" x="-720"/><use href="#vwMid" x="-360"/><use href="#vwMid"/><use href="#vwMid" x="360"/><use href="#vwMid" x="720"/><use href="#vwMid" x="1080"/>

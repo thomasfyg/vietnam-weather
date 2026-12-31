@@ -1,12 +1,18 @@
 /* Service worker: keeps the app's own files on the phone so that it opens at once and works with no connection.
 
-   TO PUBLISH A CHANGE: change any file, then change VERSION below. Phones fetch the whole new set in the background
-   and use it the next time the app is opened. Nothing is refreshed file by file, so a phone never runs a mix of
-   old and new files.
+   TO PUBLISH A CHANGE: change any file, then change VERSION below. A phone fetches the whole new set in the
+   background the next time the app is opened. Nothing is refreshed file by file, so a phone never runs a mix of old
+   and new files.
+   HOW AN UPDATE ARRIVES: the app opens at once from the files the phone has. A few seconds later the new set is in,
+   this worker takes over, clears the old set and tells each open window of the app to load its own address again.
+   So the new version shows by itself on that same opening, not on the one after. The page does nothing for this
+   (the pages of v4 and before never listened for updates), and it happens once for each version: only when an older
+   set was found and cleared, which is never true on a first install or a second time. The place that was open stays
+   in the address, and the saved forecast and the stars are in the phone's storage, so nothing is lost.
    The converter lives on the same site in another folder: this worker only ever touches caches named "vnweather-...",
-   and only answers for files inside its own folder. The forecast itself is not kept here: the page keeps the last
-   good one in the phone's storage, with the time it was fetched. */
-const VERSION = "v4";
+   only answers for files inside its own folder, and only reloads windows inside its own folder. The forecast itself
+   is not kept here: the page keeps the last good one in the phone's storage, with the time it was fetched. */
+const VERSION = "v5";
 const CACHE = "vnweather-" + VERSION;
 const PAGE = "./index.html";
 /* every file the app needs; one missing file fails the install and the old version stays */
@@ -53,15 +59,40 @@ self.addEventListener("install", event => {
       await caches.delete(CACHE);              // all or nothing
       throw err;
     }
-    await self.skipWaiting();                  // ready for the next opening; an open page keeps what it has loaded
+    await self.skipWaiting();                  // take over now; activate then reloads the open windows of an older version
   })());
 });
+
+/* After an update: every open window of this app loads its own address again, and so comes back as the new version.
+   Not awaited by the caller: the page load this starts waits for activation to finish, so waiting for it inside
+   activation would never end. Every failure is swallowed: a window that can't be reloaded just stays as it is until
+   it is next opened. Windows outside this folder (the converter) are never touched.
+   A window that shows a place has "#sapa" on its address, and going to the same address with the same "#" part is
+   no reload at all, so there the version goes into the query string, which makes it a real page load. The page
+   takes that mark off again. */
+function reloadWindows() {
+  try {
+    const home = new URL("./", self.location.href);
+    Promise.resolve(self.clients.matchAll({type: "window"})).then(list => {
+      for (const client of list || []) {
+        try {
+          const url = new URL(client.url);
+          if (url.origin !== home.origin || !url.pathname.startsWith(home.pathname) || typeof client.navigate !== "function") continue;
+          if (url.hash) url.searchParams.set("v", VERSION);
+          Promise.resolve(client.navigate(url.href)).catch(() => {});
+        } catch (err) {}
+      }
+    }).catch(() => {});
+  } catch (err) {}
+}
 
 self.addEventListener("activate", event => {
   event.waitUntil((async () => {
     const names = await caches.keys();
-    await Promise.all(names.filter(n => n.startsWith("vnweather-") && n !== CACHE).map(n => caches.delete(n)));
+    const old = names.filter(n => n.startsWith("vnweather-") && n !== CACHE);
+    await Promise.all(old.map(n => caches.delete(n)));
     await self.clients.claim();
+    if (old.length) reloadWindows();           // an update, not a first install; started, never waited for
   })());
 });
 

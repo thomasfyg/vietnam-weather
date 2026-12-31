@@ -13,21 +13,21 @@
 @font-face{font-family:"Be Vietnam Pro";font-style:normal;font-weight:600;font-display:swap;src:url(fonts/be-vietnam-pro-vietnamese-600-normal.woff2) format("woff2");unicode-range:U+D, U+20, U+A0, U+102-103, U+110-111, U+128-129, U+168-169, U+1A0-1A1, U+1AF-1B0, U+300-301, U+303-304, U+306, U+308-309, U+31B, U+323, U+1EA0-1EF9, U+20AB}
 @font-face{font-family:"Be Vietnam Pro";font-style:normal;font-weight:600;font-display:swap;src:url(fonts/be-vietnam-pro-latin-600-normal.woff2) format("woff2");unicode-range:U+D, U+20-7E, U+A0-FF, U+131, U+152-153, U+2C6, U+2DA, U+2DC, U+300-304, U+308-309, U+323, U+1EA0-1EA1, U+1EA4-1EAD, U+1EB8-1EB9, U+1EBE-1EC7, U+1ECC-1ECD, U+1ED0-1ED9, U+2013-2014, U+2018-201A, U+201C-201E, U+2022, U+2026, U+2039-203A, U+2044, U+20AC, U+2122, U+2212, U+2215}
 
-/* Layout idea: the country read top to bottom. A strip of indigo dawn sky with the northern mountains (far ridge in
-   haze, bands of mist, rice terraces) holds the title; under it one day is chosen for every place at once, and the
-   places run north to south as dense rows on warm paper. Each row: a small picture of the sky, the place, and its
+/* Layout idea: the country read top to bottom. A strip of pale morning sky with the northern mountains (far ridge in
+   haze, bands of mist, green rice terraces) holds the title; under it one day is chosen for every place at once, and
+   the places run north to south as dense rows on white. Each row: a small picture of the sky, the place, and its
    low and high drawn on one shared scale, so that a look down the column compares the whole country.
-   Indigo is the dye of the northern hill cloth; the sun is the same gold as the converter's. */
+   One look, by day and by night: bright as a clear morning, with dark neutral text, a soft blue sea, sandy land and
+   one calm teal for what is chosen. The phone being in dark mode changes nothing here. */
 :root{
-  --paper:#F4F0E6; --surface:#FFFDF8; --ink:#171B4D; --muted:#4D5180; --line:#DDD8C8;
-  --sky:#2B3990; --far:#7C88CF; --mid:#1E2A72; --near:#141C55; --mist:rgba(255,255,255,.62);
-  --on-field:#FFFFFF; --soft:rgba(255,255,255,.84); --gold:#FFD25A; --disc:#FFF3CF; --lit:rgba(255,255,255,.14);
-  --accent:#2B3990; --on-accent:#FFFFFF;
-  --cold-bg:#DCE8FB; --cold-ink:#123E8C; --hot-bg:#FFE2CF; --hot-ink:#8A2A00; --chip-bg:#E9E4D6;
-  --good:#17663A; --rain:#1A5AA8; --warn-bg:#FFE7B8; --warn-ink:#6B3200; --cloud-bg:#E6E6F1;
-  --i-sun:#F5B31F; --i-edge:#B27300; --i-cloud:#7C84BE; --i-moon:#6A72B4; --i-drop:#1D6FD0;
-  --map-sea:#EFECE4; --map-wave:#DAD7D6; --map-land:#BAC1E4; --map-coast:#6E7AC6; --map-line:#5B6094; --map-dot:#2B3990; --map-dot-edge:#FFFDF8; --map-pin-edge:#898EB8; --map-pin-star:#4D5180;
-  --night:0;
+  --paper:#F3F6F7; --surface:#FFFFFF; --ink:#1B2428; --muted:#55636A; --line:#D3DDE2;
+  --sky:#CBE4F1; --far:#A6CDB4; --mid:#6FAA84; --near:#4A8A66; --mist:rgba(255,255,255,.6);
+  --on-field:#14262C; --soft:rgba(20,38,44,.82); --disc:#FFD867; --lit:rgba(255,255,255,.3); --press:rgba(20,38,44,.1);
+  --accent:#0F6E78; --on-accent:#FFFFFF;
+  --cold-bg:#DCEEF7; --cold-ink:#0E4A6B; --hot-bg:#FFE2CF; --hot-ink:#8A2A00; --chip-bg:#E8EDF0;
+  --good:#17663A; --rain:#1A5F9A; --warn-bg:#FFE7B8; --warn-ink:#6B3200; --cloud-bg:#E8EDF0;
+  --i-sun:#F5B31F; --i-edge:#B27300; --i-cloud:#7A8891; --i-moon:#6B7982; --i-drop:#1D7FD0;
+  --map-sea:#C2DDEC; --map-wave:#A2C7DB; --map-land:#EEF0D2; --map-coast:#5A8449; --map-line:#5E6B70; --map-dot:#0F6E78; --map-dot-edge:#FFFFFF; --map-pin-edge:#8496A0; --map-pin-star:#0F6E78;
   --focus:var(--accent);
   --display:"Barlow Condensed","Roboto Condensed","Arial Narrow",system-ui,sans-serif;
   --body:"Be Vietnam Pro",system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
@@ -35,23 +35,11 @@
   /* room for a notch and a home bar; all 0 on screens without them */
   --safe-t:env(safe-area-inset-top, 0px); --safe-b:env(safe-area-inset-bottom, 0px);
   --safe-l:env(safe-area-inset-left, 0px); --safe-r:env(safe-area-inset-right, 0px);
-  color-scheme:light;
+  /* light only: "only" also tells browsers not to darken the page by themselves when the phone is dark */
+  color-scheme:only light;
 }
-@media (prefers-color-scheme: dark){
-  :root{
-    /* night: the same mountains after dark, moon for sun */
-    --paper:#0C0F2E; --surface:#14183F; --ink:#EEF0FF; --muted:#A8AEDC; --line:#2A2F68;
-    --sky:#161B4F; --far:#36408A; --mid:#10153F; --near:#090B26; --mist:rgba(214,220,255,.3);
-    --on-field:#F6F2E7; --soft:rgba(246,242,231,.8); --gold:#F7C857; --disc:#F3ECD2; --lit:rgba(246,242,231,.1);
-    --accent:#98A4FF; --on-accent:#0C0F2E;
-    --cold-bg:#1D2D62; --cold-ink:#B9D2FF; --hot-bg:#6B2A0A; --hot-ink:#FFDCC7; --chip-bg:#242A5E;
-    --good:#7FDCA0; --rain:#8CBEFF; --warn-bg:#5A3A00; --warn-ink:#FFE2A8; --cloud-bg:#1D2252;
-    --i-sun:#FFD25A; --i-edge:#FFD25A; --i-cloud:#C5CAF2; --i-moon:#EDE6C8; --i-drop:#7DB6FF;
-    --map-sea:#0A0D29; --map-wave:#191E4C; --map-land:#252C68; --map-coast:#4E59A8; --map-line:#7F87BD; --map-dot:#C5CAF2; --map-dot-edge:#090B26; --map-pin-edge:#535C99; --map-pin-star:#98A0D6;
-    --night:1;
-    color-scheme:dark;
-  }
-}
+/* No colour changes in the dark: this block says so to browsers that darken any page with no answer of its own. */
+@media (prefers-color-scheme: dark){ :root{color-scheme:only light} }
 
 *,*::before,*::after{box-sizing:border-box}
 html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
@@ -72,15 +60,14 @@ a{color:inherit}
 .mark b{font-family:var(--display);font-weight:700;font-size:1.75rem;line-height:1.2;letter-spacing:.01em}
 .mark span{font-size:.8125rem;line-height:1.35;font-weight:500;color:var(--soft)}
 .tool{flex:none;width:44px;height:44px;padding:0;display:flex;align-items:center;justify-content:center;background:transparent;border:0;border-radius:22px;color:var(--on-field)}
-.tool:active{background:var(--lit)}
+.tool:active{background:var(--press)}
 .tool.spin svg{animation:turn 1s linear infinite}
 @keyframes turn{to{transform:rotate(360deg)}}
 .scene{height:72px;position:relative;overflow:hidden}
 .scene svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
 .s-far{fill:var(--far)} .s-mid{fill:var(--mid)} .s-near{fill:var(--near)} .s-lit{fill:var(--lit)} .s-mist{fill:var(--mist)}
-.s-disc{fill:var(--disc)} .s-sky{fill:var(--sky)} .s-on{fill:var(--on-field)}
+.s-disc{fill:var(--disc)} .s-glow{fill:var(--disc)}
 .s-terrace{fill:none;stroke:var(--far);stroke-width:1;stroke-linecap:round;stroke-opacity:.7}
-.by-night{opacity:var(--night)} .by-day{opacity:calc(1 - var(--night))}
 
 /* ---- when the forecast is from ---- */
 .stat{display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px;padding:8px max(var(--gut),var(--safe-r)) 2px max(var(--gut),var(--safe-l));font-size:.8125rem;color:var(--muted);min-height:34px}
@@ -111,9 +98,9 @@ a{color:inherit}
 .sorts button[aria-pressed="true"]{background:var(--surface);border-color:var(--accent);color:var(--ink);font-weight:600}
 
 /* ---- the map ----
-   The country as quiet ground: a soft indigo shape with a finer, clearer coast, on a sea that is nearly the page. The
-   land, the dots, the lines and the cards' edges are all the one indigo, so that the sun, the rain and the numbers are
-   what the eye meets. Every place has a dot where it truly is. Its label is a small card beside it, in the sea or past
+   The country as quiet ground: pale sandy land with a clear green coast, on a soft blue sea. The dots are the one
+   teal, the lines and the cards' edges a neutral grey, so that the sun, the rain and the numbers are what the eye
+   meets. Every place has a dot where it truly is. Its label is a small card beside it, in the sea or past
    the land border, tied to the dot by a line, because the places crowd: the script (mapLayout) finds each card a spot where it covers no other
    card and no dot, for this screen's width and text size, and sets the cards' places and the size of their type.
    Inside a card every measure is in em, so that the card is exactly as big as the script reckoned. */
@@ -213,10 +200,10 @@ a{color:inherit}
 
 /* ---- one place ---- */
 .back{min-height:44px;margin-left:-8px;padding:0 12px 0 6px;display:inline-flex;align-items:center;gap:4px;background:transparent;border:0;border-radius:22px;color:var(--on-field);font-weight:600}
-.back:active{background:var(--lit)}
+.back:active{background:var(--press)}
 .phead .bar{justify-content:space-between}
 .phead .star{color:var(--on-field);width:44px;min-height:44px;border-radius:22px}
-.phead .star[aria-pressed="true"]{color:var(--gold)} .phead .star[aria-pressed="true"] .star-shape{fill:var(--gold)}
+.phead .star[aria-pressed="true"]{color:var(--on-field)} .phead .star[aria-pressed="true"] .star-shape{fill:var(--i-sun)}
 .ptitle,.pnow,.pnone{padding-left:max(var(--gut),var(--safe-l));padding-right:max(var(--gut),var(--safe-r))}
 .ptitle h1{font-family:var(--display);font-weight:700;font-size:2.25rem;line-height:1.2;letter-spacing:.01em}
 .ptitle h1:focus{outline:none}
@@ -224,8 +211,9 @@ a{color:inherit}
 .pnote{font-size:.8125rem;color:var(--soft)}
 .pnow{padding-top:10px}
 .now-fig{display:flex;align-items:center;gap:12px;font-family:var(--display);font-weight:700;font-size:4.5rem;line-height:1.1;font-variant-numeric:tabular-nums}
-.now-cap{align-self:flex-start;margin-top:.9em;font-family:var(--body);font-size:.8125rem;line-height:1.4;font-weight:600;color:var(--gold);letter-spacing:.04em}
-.now-ico{display:flex;width:52px;height:52px;--i-cloud:#FFFFFF;--i-moon:var(--disc);--i-sun:var(--gold);--i-edge:var(--gold);--i-drop:#BFDCFF;--icon-bg:var(--sky)}
+.now-cap{align-self:flex-start;margin-top:.9em;font-family:var(--body);font-size:.8125rem;line-height:1.4;font-weight:600;color:var(--soft);letter-spacing:.04em}
+/* on the sky the pictures' greys and edges are a step darker than on white */
+.now-ico{display:flex;width:52px;height:52px;--i-cloud:var(--muted);--i-moon:var(--muted);--i-edge:#9A6200;--i-drop:#1A6DB5;--icon-bg:var(--sky)}
 .now-sky{font-weight:600;font-size:1.0625rem}
 .now-more,.pnone{font-size:.8125rem;color:var(--soft)}
 .pnone{padding-top:10px}
@@ -269,7 +257,7 @@ a{color:inherit}
 .ahead-b[aria-pressed="true"]{--icon-bg:var(--paper)}
 
 /* ---- the About panel ---- */
-.veil{position:fixed;inset:0;z-index:10;display:flex;align-items:flex-end;justify-content:center;padding-top:var(--safe-t);background:rgba(6,8,30,.6)}
+.veil{position:fixed;inset:0;z-index:10;display:flex;align-items:flex-end;justify-content:center;padding-top:var(--safe-t);background:rgba(20,38,44,.5)}
 .sheet{width:100%;max-width:520px;max-height:100%;overflow-y:auto;overscroll-behavior:contain;background:var(--surface);color:var(--ink);border-radius:20px 20px 0 0;border-top:6px solid var(--accent);
   padding:16px max(16px,var(--safe-r)) max(18px,var(--safe-b)) max(16px,var(--safe-l));display:flex;flex-direction:column;gap:12px}
 .sheet:focus{outline:none}

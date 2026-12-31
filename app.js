@@ -1060,13 +1060,21 @@ if (typeof document !== "undefined") (() => {
   window.addEventListener("offline", render);
   setInterval(() => { if (!document.hidden) render(); }, 60000);
 
+  /* after an update the worker may load this page again with the version in the address (see sw.js): take that
+     mark off, and leave the place after # and the history as they are */
+  try {
+    const q = new URLSearchParams(location.search);
+    if (q.has("v")) { q.delete("v"); const rest = q.toString(); history.replaceState(history.state, "", location.pathname + (rest ? "?" + rest : "") + location.hash); }
+  } catch (e) {}
+
   /* first paint with what the phone already holds, then look for a newer forecast if that one is getting old */
   show(hashNow(), false);
   showInstall();
   lookUp(false);
 
-  /* ---- offline: the service worker keeps the app's own files. A new version is fetched in the background and
-     takes over the next time the app is opened; the page is never reloaded under the person's hands. ---- */
+  /* ---- offline: the service worker keeps the app's own files. A new version is fetched in the background; when it is
+     in, the worker itself loads this page again (see sw.js), once, at the same address. Nothing here reloads the
+     page or listens for the worker, so the two can't work against each other. ---- */
   let swReg = null, swAsked = 0;
   function freshen() {
     const t = now();
