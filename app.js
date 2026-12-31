@@ -340,6 +340,145 @@ const Pure = (() => {
   const cleanStars = x => Array.isArray(x) ? PLACES.map(p => p.id).filter(id => x.includes(id)) : [];
   const cleanSort = x => x === "warm" || x === "dry" ? x : "ns";
 
+  /* ---- THE MAP. One function, mapXY, puts both the outline and the places on the page, so a dot sits where the
+     place truly is. Longitude is scaled by the cosine of 16 degrees, the middle of the country: true enough in shape
+     from 8 to 23 degrees north. Everything is first worked out for a map 360 wide and then scaled to the screen. ---- */
+  const MAP_REF = 360, MAP_MAX = 460, MAP_COS = Math.cos(16 * Math.PI / 180);
+  const MAP_FRAME = {west: 101.93, north: 23.42, south: 8.5, k: 47};       // k: units for one degree of latitude
+  function mapXY(lat, lon) { return {x: (lon - MAP_FRAME.west) * MAP_COS * MAP_FRAME.k, y: (MAP_FRAME.north - lat) * MAP_FRAME.k}; }
+  const MAP_H = mapXY(MAP_FRAME.south, 0).y;
+  /* the places from north to south: the order the keyboard walks the map in */
+  const MAP_ORDER = PLACES.slice().sort((a, b) => b.lat - a.lat);
+  /* MAP METRICS START. Written by tests/build-map.js from the font files: how wide the map's words are, in ems.
+     name: each place's name in the label type; view: the longest line about mountain views; probe: the ten digits
+     in a row, bold; then the widest digit, the degree sign and the minus in the number type, bold (7) and semibold (6). */
+  const MAP_EM = {name: {"hanoi": 2.905, "sapa": 2.623, "ha-giang": 4.577, "dong-van": 4.843, "ha-long": 6.312, "ninh-binh": 4.621, "phong-nha": 5.388, "hue": 1.917, "da-nang": 4.264, "hoi-an": 3.24, "nha-trang": 5.211, "da-lat": 3.349, "mui-ne": 3.327, "ho-chi-minh-city": 8.171, "mekong-delta": 6.916, "phu-quoc": 4.76, "con-dao": 4.297},
+    view: 6.517, probe: 4.256, d7: 0.484, g7: 0.359, m7: 0.331, d6: 0.459, g6: 0.359, m6: 0.325};
+  /* MAP METRICS END */
+
+  /* The few words about mountain views that fit on the map, after a small drawing of a peak: when they are likely
+     ("from 9 AM", "9 AM–3 PM", "all day"), or that they are not ("in cloud", "hidden"). */
+  function viewTiny(v) {
+    if (!v) return "";
+    return v.kind === "all" ? "all day" : v.kind === "until" ? "until " + hourLabel(v.to) : v.kind === "from" ? "from " + hourLabel(v.from)
+      : v.kind === "window" ? hourLabel(v.from) + "–" + hourLabel(v.to) : v.kind === "none" ? "in cloud" : "hidden";
+  }
+  /* A label's box in CSS pixels, for text `scale` times the usual size. It is sized for the longest thing it may ever
+     hold (a low like -10°, a high in its hot mark, the longest views line), so the map does not shift from day to day.
+     These numbers are the stylesheet's: .pin, .pin-n, .pin-w, .pin-v. */
+  const PIN = {padX: 6, padY: 4, edge: 1, name: 13, nameLine: 1.25, hi: 18, lo: 15, numLine: 1.15, icon: 20, gap: 4, mark: 3, view: 12, viewLine: 1.3, peak: 1.3, slack: 1.03};
+  function pinSize(place, scale) {
+    const s = scale || 1, E = MAP_EM, T = PIN;
+    const hi = Math.max(2 * E.d7 + E.g7, E.m7 + E.d7 + E.g7) * T.hi, lo = (E.m6 + 2 * E.d6 + E.g6) * T.lo;
+    const row = T.icon + T.gap + hi + 2 * T.mark + T.gap + lo + 2 * T.mark;
+    const name = (E.name[place.id] || 0) * T.name, words = Math.max(name, place.mountain ? (E.view + T.peak) * T.view : 0);
+    /* min: the narrowest the label can ever be drawn (its name, or a picture and two short numbers) */
+    const least = Math.max(name, T.icon + T.gap + (E.d7 + E.g7) * T.hi + 2 * T.mark + T.gap + (E.d6 + E.g6) * T.lo + 2 * T.mark);
+    return {min: Math.floor((2 * T.padX + least) * s + 2 * T.edge), w: Math.ceil((2 * T.padX + Math.max(row, words) * T.slack) * s + 2 * T.edge),
+      h: Math.max(44, Math.ceil((2 * T.padY + T.name * T.nameLine + T.hi * T.numLine + (place.mountain ? T.view * T.viewLine : 0)) * s + 2 * T.edge))};
+  }
+
+  /* Where each label goes. Places crowd (Da Nang and Hoi An are 9 pixels apart), so each label sits beside its dot in
+     free space, the sea or the far side of the land border, tied to the dot by a thin line. The sides to try, best
+     first, are chosen by eye for each place; the search below takes the best set in which no label covers another
+     label, any dot or another label's line, and none leaves the map. width: the map's width in CSS pixels.
+     Gives null when the labels cannot all fit (very big text): the page then shows the list instead. */
+  const PIN_SIDES = {"dong-van": "e n w", "ha-giang": "w n e", "sapa": "w s n e", "hanoi": "w e s n", "ha-long": "e n s w", "ninh-binh": "e s w n", "phong-nha": "e w n s", "hue": "w n e s",
+    "da-nang": "e n w s", "hoi-an": "s e w n", "nha-trang": "w n s e", "da-lat": "w s n e", "mui-ne": "s e w n", "ho-chi-minh-city": "w s e n", "mekong-delta": "s w n e", "phu-quoc": "n w s e", "con-dao": "e w n s"};
+  const boxesTouch = (a, b, gap) => a.x < b.x + b.w + gap && b.x < a.x + a.w + gap && a.y < b.y + b.h + gap && b.y < a.y + a.h + gap;
+  function segHitsBox(x1, y1, x2, y2, b, pad) {           // does the line from 1 to 2 pass through the box?
+    const l = b.x - pad, r = b.x + b.w + pad, t = b.y - pad, u = b.y + b.h + pad, dx = x2 - x1, dy = y2 - y1;
+    let t0 = 0, t1 = 1;
+    for (const [p, q] of [[-dx, x1 - l], [dx, r - x1], [-dy, y1 - t], [dy, u - y1]]) {
+      if (p === 0) { if (q < 0) return false; }
+      else { const k = q / p; if (p < 0) { if (k > t1) return false; if (k > t0) t0 = k; } else { if (k < t0) return false; if (k < t1) t1 = k; } }
+    }
+    return t0 <= t1;
+  }
+  function segsCross(a, b) {
+    const o = (px, py, qx, qy, rx, ry) => Math.sign((qx - px) * (ry - py) - (qy - py) * (rx - px));
+    return o(a.x1, a.y1, a.x2, a.y2, b.x1, b.y1) !== o(a.x1, a.y1, a.x2, a.y2, b.x2, b.y2) && o(b.x1, b.y1, b.x2, b.y2, a.x1, a.y1) !== o(b.x1, b.y1, b.x2, b.y2, a.x2, a.y2);
+  }
+  function segNearPoint(s, px, py, d) {
+    const dx = s.x2 - s.x1, dy = s.y2 - s.y1, len = dx * dx + dy * dy, t = len ? Math.max(0, Math.min(1, ((px - s.x1) * dx + (py - s.y1) * dy) / len)) : 0;
+    return Math.hypot(s.x1 + t * dx - px, s.y1 + t * dy - py) < d;
+  }
+  const MAP_PAD = {top: 12, bottom: 10, side: 3}, PIN_GAP = 3, DOT_CLEAR = 6, MAP_TEXT_MAX = 1.7;
+  const PIN_GAPS = [9, 16, 26, 38, 54, 74, 98, 126], PIN_SLIDES = [0.5, 0.3, 0.7, 0.1, 0.9, -0.15, 1.15, -0.5, 1.5, -0.9, 1.9];
+  /* room: extra pixels of empty sea above and below the country, for labels that find no place beside it */
+  function mapTry(W, s, room) {
+    const f = W / MAP_REF, top = Math.round(MAP_PAD.top * s + room), H = Math.ceil(top + MAP_H * f + MAP_PAD.bottom * s + room / 2);
+    const items = MAP_ORDER.map(place => { const p = mapXY(place.lat, place.lon), z = pinSize(place, s); return {place, x: p.x * f, y: top + p.y * f, w: z.w, h: z.h, min: z.min}; });
+    for (const it of items) {
+      const sides = (PIN_SIDES[it.place.id] || "e w s n").split(" "), list = [];
+      sides.forEach((side, si) => PIN_GAPS.forEach((g, gi) => PIN_SLIDES.forEach(t => {
+        const b = side === "e" ? {x: it.x + g, y: it.y - it.h * t} : side === "w" ? {x: it.x - g - it.w, y: it.y - it.h * t}
+          : side === "n" ? {x: it.x - it.w * t, y: it.y - g - it.h} : {x: it.x - it.w * t, y: it.y + g};
+        b.x = Math.round(b.x); b.y = Math.round(b.y); b.w = it.w; b.h = it.h;
+        if (b.x < MAP_PAD.side || b.y < 2 || b.x + b.w > W - MAP_PAD.side || b.y + b.h > H - 2) return;
+        if (items.some(o => o.x > b.x - DOT_CLEAR && o.x < b.x + b.w + DOT_CLEAR && o.y > b.y - DOT_CLEAR && o.y < b.y + b.h + DOT_CLEAR)) return;
+        /* The label is drawn only as wide as its words, from the end of the box nearer the dot (align), so the line
+           must meet the part that is always drawn: it runs from the dot to the nearest point of that part's edge,
+           kept off the rounded corners. */
+        const align = side === "e" ? "l" : side === "w" ? "r" : it.x - b.x <= b.w / 2 ? "l" : "r";
+        const r = Math.min(8, it.min / 2, b.h / 2), l0 = align === "l" ? b.x : b.x + b.w - it.min;
+        const ax = Math.round(Math.max(l0 + r, Math.min(l0 + it.min - r, it.x))), ay = Math.round(Math.max(b.y + r, Math.min(b.y + b.h - r, it.y)));
+        const line = side === "e" ? {x1: it.x, y1: it.y, x2: b.x, y2: ay} : side === "w" ? {x1: it.x, y1: it.y, x2: b.x + b.w, y2: ay} : side === "n" ? {x1: it.x, y1: it.y, x2: ax, y2: b.y + b.h} : {x1: it.x, y1: it.y, x2: ax, y2: b.y};
+        if (items.some(o => o !== it && segNearPoint(line, o.x, o.y, DOT_CLEAR))) return;
+        list.push({box: b, line, side, align, cost: si * 10 + gi * 5 + Math.abs(t - 0.5) * 8 + Math.hypot(line.x2 - line.x1, line.y2 - line.y1) / 5});
+      })));
+      it.options = list.sort((a, b) => a.cost - b.cost);
+    }
+    /* The search: always settle next the place with the fewest spots left, cheapest spot first, and strike from the
+       others every spot that the choice rules out. It keeps the cheapest whole set it finds in a fixed number of steps. */
+    const agree = (c, o) => !boxesTouch(c.box, o.box, PIN_GAP) && !segHitsBox(c.line.x1, c.line.y1, c.line.x2, c.line.y2, o.box, 1.5) && !segHitsBox(o.line.x1, o.line.y1, o.line.x2, o.line.y2, c.box, 1.5) && !segsCross(c.line, o.line);
+    let best = null, bestCost = Infinity, steps = 0;
+    const pick = new Array(items.length);
+    (function walk(live, cost) {
+      if (!live.length) { best = pick.slice(); bestCost = cost; return; }
+      let floor = cost, m = 0;
+      live.forEach((l, j) => { floor += l.list[0].cost; if (l.list.length < live[m].list.length) m = j; });
+      if (floor >= bestCost) return;
+      const cur = live[m], rest = live.filter((_, j) => j !== m);
+      for (const c of cur.list) {
+        if (steps > 700 || floor - cur.list[0].cost + c.cost >= bestCost) return;
+        steps += 1;
+        const next = [];
+        for (const r of rest) { const list = r.list.filter(o => agree(c, o)); if (!list.length) break; next.push({i: r.i, list}); }
+        if (next.length < rest.length) continue;
+        pick[cur.i] = c; walk(next, cost + c.cost);
+      }
+    })(items.map((it, i) => ({i, list: it.options})).filter(l => l.list.length), 0);
+    if (!best || items.some(it => !it.options.length)) return null;
+    return {W, H, top, f, scale: s, room, pins: items.map((it, i) => ({id: it.place.id, place: it.place, x: +it.x.toFixed(1), y: +it.y.toFixed(1), min: it.min, box: best[i].box, side: best[i].side, align: best[i].align,
+      line: {x1: +best[i].line.x1.toFixed(1), y1: +best[i].line.y1.toFixed(1), x2: best[i].line.x2, y2: best[i].line.y2}}))};
+  }
+  /* scale: how big the phone's text is (1 = usual). The labels are tried at that size first, with a little more sea
+     above and below if that is what it takes; then smaller, but never under the usual size and never under three
+     quarters of the phone's size. When even that does not fit (very big text), null: the page shows the list.
+     The answer's `scale` is the size the labels are to be drawn at. hint: {scale, room} from an earlier answer. */
+  function mapLayout(width, scale, hint) {
+    const W = Math.round(Math.max(280, Math.min(MAP_MAX, width || MAP_REF))), s = Math.max(0.8, scale || 1);
+    if (s > MAP_TEXT_MAX) return null;
+    const tries = hint && hint.scale <= s && hint.scale >= Math.min(1, s) && hint.scale >= s * 0.75 ? [[+hint.scale, +hint.room || 0]] : [];
+    tries.push([s, 0], [s, 36]);
+    for (const k of [0.92, 0.85, 0.77]) { const t = Math.max(Math.min(s, 1), Math.round(s * k * 100) / 100); if (t < s && !tries.some(x => x[0] === t)) tries.push([t, 0]); }
+    for (const [t, room] of tries) { const L = mapTry(W, t, room); if (L) { L.text = s; return L; } }
+    return null;
+  }
+  /* what a screen reader says for one place on the map */
+  function mapSay(place, d, starred) {
+    if (!d) return place.name;
+    const n = t => { const r = Math.round(t); return r < 0 ? "minus " + (-r) : String(r === 0 ? 0 : r); }, low = s => s.charAt(0).toLowerCase() + s.slice(1);
+    return [place.name, d.sky ? low(d.sky.text) : "", d.lo != null ? "low " + n(d.lo) : "", d.hi != null ? "high " + n(d.hi) : "", d.rain.word ? low(rainLine(d.rain)).replace(/ · /g, ", ") : "",
+      d.view ? low(d.view.short) : "", d.veryCold ? "very cold night" : d.cold ? "cold night" : "", d.hotFeel ? "feels like " + n(d.feelHi) : "", d.doubt ? "temperatures unsure" : "",
+      d.sky || d.hi != null ? "" : "no forecast for this day", starred ? "kept at the top" : ""].filter(Boolean).join(", ");
+  }
+  /* the map marks a wet day whose picture is dry: light rain, or rain that falls after dark */
+  const WET_ICON = {drizzle: 1, rain: 1, storm: 1, snow: 1};
+  const mapDrop = d => !!d && d.rain.rank >= 3 && d.rain.rank < 9 && !(d.sky && WET_ICON[d.sky.icon]);
+  const cleanView = x => x === "list" ? "list" : "map";
+
   /* ---- when to look for a newer forecast ---- */
   function autoDue(data, meta, now) {
     const tried = meta && num(meta.tryAt) ? meta.tryAt : 0, failed = !!(meta && meta.failed);
@@ -381,7 +520,7 @@ const Pure = (() => {
   return {MIN, HOUR, DAY, FRESH, NOW_MAX, MANUAL_GAP, FAIL_GAP, DAYS, LESS_SURE_FROM, PLACES, REGIONS, placeById, API, CURRENT, HOURLY, DAILY, buildUrl,
     vn, dayNumber, addDays, localMinutes, localToMs, clock, hourLabel, clockOfMinutes, shortDay, longDay, pickLabel, dayName, whenText,
     readAnswer, cleanSaved, liveDays, canShowNow, codeKind, skyKind, hourState, isLight, rainOf, mmText, pctText, rainLine, skyOf, hourIcon, nowWords, viewOf,
-    dayOf, degrees, windWords, sunWords, metres, orderRows, cleanStars, cleanSort, autoDue, manualDue, statusOf, installMode, COLD, VERY_COLD, HOT_FEEL};
+    dayOf, degrees, windWords, sunWords, metres, orderRows, cleanStars, cleanSort, MAP_REF, MAP_MAX, MAP_FRAME, MAP_H, MAP_ORDER, MAP_EM, MAP_PAD, PIN, PIN_SIDES, mapXY, viewTiny, pinSize, mapLayout, mapSay, mapDrop, cleanView, autoDue, manualDue, statusOf, installMode, COLD, VERY_COLD, HOT_FEEL};
 })();
 /* ===== PURE LOGIC END ===== */
 
@@ -455,7 +594,7 @@ function makeKeeper(env) {
 if (typeof document !== "undefined") (() => {
   const $ = id => document.getElementById(id);
   const P = Pure, NS = "http://www.w3.org/2000/svg";
-  const KEY_STARS = "vnweather:stars", KEY_SORT = "vnweather:sort", KEY_INST = "vnweather:install-hidden";
+  const KEY_STARS = "vnweather:stars", KEY_SORT = "vnweather:sort", KEY_INST = "vnweather:install-hidden", KEY_VIEW = "vnweather:view";
   const load = key => { try { return JSON.parse(localStorage.getItem(key)); } catch (e) { return null; } };
   const save = (key, val) => { try { val == null ? localStorage.removeItem(key) : localStorage.setItem(key, JSON.stringify(val)); } catch (e) {} };
   const isOnline = () => { try { return navigator.onLine !== false; } catch (e) { return true; } };
@@ -464,6 +603,7 @@ if (typeof document !== "undefined") (() => {
 
   const keeper = makeKeeper({fetch: (url, opt) => window.fetch(url, opt), now, load, save, online: isOnline, wait: ms => new Promise(r => setTimeout(r, ms))});
   let stars = P.cleanStars(load(KEY_STARS)), sort = P.cleanSort(load(KEY_SORT));
+  let mode = P.cleanView(load(KEY_VIEW));   // "map" (the first thing people see) or "list"
   let picked = null;          // the chosen day, as a date; null = the first day there is
   let openId = null;          // the place that is open, or null for the list
   let note = "";              // what the last look-up said, when it needs saying
@@ -585,12 +725,88 @@ if (typeof document !== "undefined") (() => {
     $("refresh").setAttribute("aria-busy", keeper.busy() ? "true" : "false");
     return s;
   }
-  function renderList(v, s) {
-    const list = $("list"), empty = $("empty"), has = !!v.day;
-    $("controls").hidden = !has; list.hidden = !has && s.kind !== "loading"; empty.hidden = has || s.kind === "loading";
-    list.setAttribute("aria-busy", s.kind === "loading" ? "true" : "false");
+  /* ---- the map ---- */
+  const PEAK = "M1 10.2 5 3.4l2.2 3.4 1.4-1.9 4 5.3Z", DROP = "M4 .6C6 3.2 7.4 4.8 7.4 6.6a3.4 3.4 0 0 1-6.8 0C.6 4.8 2 3.2 4 .6Z";
+  /* The policy in the page's head forbids style attributes written in markup. Setting a position through the
+     element's own style object, as here and only here, is allowed by it: the labels' places are worked out on the phone. */
+  function put(e, o) { for (const k in o) e.style[k] = o[k]; }
+  const px = n => n + "px";
+  /* how big this phone draws text, against the usual size: two hidden words in the map's type are measured */
+  function textScale() {
+    const wide = id => { try { return $(id).getBoundingClientRect().width || 0; } catch (e) { return 0; } };
+    const s = Math.max(wide("probeWord") / (P.MAP_EM.name["ho-chi-minh-city"] * P.PIN.name), wide("probeNum") / (P.MAP_EM.probe * P.PIN.hi));
+    return s > 0 ? Math.ceil(s * 20 - 0.4) / 20 : 1;          // in steps of 5%; under 2% over a step is let go
+  }
+  let plan = {key: "", L: null}, drawn = "";
+  function mapPlan() {
+    const W = Math.min(P.MAP_MAX, Math.floor($("app").clientWidth || document.documentElement.clientWidth || window.innerWidth || P.MAP_REF)), s = textScale(), key = W + " " + s;
+    if (plan.key !== key) plan = {key, L: P.mapLayout(W, s)};
+    return plan.L;
+  }
+  function renderMap(v, L, loading) {
+    const box = $("mapBox"), pins = $("pins"), art = $("mapArt"), day = loading ? null : v.day;
+    put(box, {width: px(L.W), height: px(L.H)});
+    put(pins, {fontSize: (L.scale / L.text).toFixed(4) + "rem"});
+    $("map").setAttribute("aria-busy", loading ? "true" : "false");
+    pins.classList.toggle("unsure", !!day && day.i >= P.LESS_SURE_FROM);
+    /* the art: the country, a line from each dot to its label, and the dots (a star for a starred place) */
+    const artKey = plan.key + " " + stars.join(",");
+    if (drawn !== artKey) {
+      drawn = artKey;
+      art.setAttribute("viewBox", "0 0 " + L.W + " " + L.H);
+      $("mapLand").setAttribute("transform", "translate(0 " + L.top + ") scale(" + L.f.toFixed(5) + ")");
+      const ties = $("mapTies"), dots = $("mapDots"); ties.textContent = ""; dots.textContent = "";
+      for (const p of L.pins) {
+        const d = "M" + p.line.x1 + " " + p.line.y1 + "L" + p.line.x2 + " " + p.line.y2;
+        path(ties, "m-tie-edge", d); path(ties, "m-tie", d);
+      }
+      for (const p of L.pins) {
+        if (stars.includes(p.id)) path(dots, "m-star", STAR, "translate(" + (p.x - 7.5).toFixed(1) + " " + (p.y - 7.7).toFixed(1) + ") scale(.625)");
+        else { const c = document.createElementNS(NS, "circle"); c.setAttribute("class", "m-dot"); c.setAttribute("cx", p.x); c.setAttribute("cy", p.y); c.setAttribute("r", "3.4"); dots.appendChild(c); }
+      }
+    }
+    /* the labels, north to south: real links, each sized and placed by the plan */
+    const frag = document.createDocumentFragment();
+    for (const p of L.pins) {
+      const place = p.place, on = stars.includes(place.id), d = day ? P.dayOf(v.data, place, day.i) : null;
+      const li = el("li", "pin-i " + (p.align === "l" ? "from-left" : "from-right"));
+      put(li, {left: px(p.box.x), top: px(p.box.y), width: px(p.box.w), height: px(p.box.h)});
+      const a = el(d ? "a" : "span", "pin" + (d ? (on ? " starred" : "") + (d.doubt ? " doubt" : "") : " ghost"));
+      put(a, {minWidth: px(p.min)});
+      a.appendChild(el("b", "pin-n", place.name));
+      if (d) {
+        a.href = "#" + place.id; a.dataset.place = place.id; a.setAttribute("aria-label", P.mapSay(place, d, on));
+        const row = el("span", "pin-w"), ico = el("span", "pin-ico");
+        if (d.sky) ico.appendChild(icon(d.sky.icon));
+        if (P.mapDrop(d)) { const drop = svg("0 0 8 10", "pin-drop"); path(drop, "m-drop", DROP); ico.appendChild(drop); }
+        row.appendChild(ico);
+        row.appendChild(el("span", "pin-hi" + (d.hotFeel ? " hot" : ""), P.degrees(d.hi)));
+        row.appendChild(el("span", "pin-lo" + (d.cold ? " cold" : ""), P.degrees(d.lo)));
+        a.appendChild(row);
+        if (d.view) {
+          const line = el("span", "pin-v " + (d.view.good ? "good" : "bad")), peak = svg("0 0 14 12", "pin-peak"); path(peak, "m-peak", PEAK);
+          line.appendChild(peak); line.appendChild(document.createTextNode(P.viewTiny(d.view)));
+          a.appendChild(line);
+        }
+      } else a.appendChild(el("span", "bone"));            // waiting: the name and a grey bar, nothing that could be taken for weather
+      li.appendChild(a); frag.appendChild(li);
+    }
+    pins.textContent = ""; pins.appendChild(frag);
+  }
+
+  /* the first screen: the map or the list for the chosen day, or the names alone while the first forecast is on its way */
+  function renderHome(v, s) {
+    const list = $("list"), empty = $("empty"), has = !!v.day, loading = s.kind === "loading";
+    const L = mode === "map" ? mapPlan() : null, onMap = !!L && (has || loading);
+    $("app").classList.toggle("on-map", onMap);
+    $("controls").hidden = !has; $("map").hidden = !onMap; list.hidden = onMap || (!has && !loading); empty.hidden = has || loading;
+    $("sorts").hidden = onMap; $("views").hidden = mode === "map" && !L; $("mapNote").hidden = !(mode === "map" && !L);
+    for (const b of $("views").querySelectorAll("button")) b.setAttribute("aria-pressed", b.dataset.view === mode ? "true" : "false");
+    list.setAttribute("aria-busy", loading ? "true" : "false");
+    if (has) { dayPicker($("days"), v); $("dayLine").textContent = dayLine(v); }
+    if (onMap) { renderMap(v, L, !has); return; }
     if (!has) {
-      if (s.kind === "loading") {                      // names only, with nothing that could be taken for weather
+      if (loading) {                                   // names only, with nothing that could be taken for weather
         list.textContent = "";
         const ul = el("ul", "rows waiting");
         for (const p of P.PLACES) { const li = el("li", "row ghost"); li.appendChild(el("b", null, p.name)); li.appendChild(el("span", "bone")); ul.appendChild(li); }
@@ -602,8 +818,6 @@ if (typeof document !== "undefined") (() => {
       }
       return;
     }
-    dayPicker($("days"), v);
-    $("dayLine").textContent = dayLine(v);
     for (const b of $("sorts").querySelectorAll("button")) b.setAttribute("aria-pressed", b.dataset.sort === sort ? "true" : "false");
     const rows = P.PLACES.map(place => ({place, day: P.dayOf(v.data, place, v.day.i)})), o = P.orderRows(rows, sort, stars);
     const frag = document.createDocumentFragment();
@@ -694,9 +908,9 @@ if (typeof document !== "undefined") (() => {
 
   function render() {
     /* rows and day buttons are rebuilt: whichever of them held the keyboard gets it back */
-    const act = document.activeElement, host = act && act.closest ? act.closest("#days,#pdays,#pahead,#list") : null, ds = host ? {day: act.dataset.day, star: act.dataset.star, place: act.dataset.place} : {};
+    const act = document.activeElement, host = act && act.closest ? act.closest("#days,#pdays,#pahead,#list,#pins") : null, ds = host ? {day: act.dataset.day, star: act.dataset.star, place: act.dataset.place} : {};
     const v = view(), s = renderStatus(v);
-    if (openId) renderPlace(v); else renderList(v, s);
+    if (openId) renderPlace(v); else renderHome(v, s);
     if (host && !document.contains(act)) {
       const again = host.querySelector(ds.star ? '[data-star="' + ds.star + '"]' : ds.place ? 'a[data-place="' + ds.place + '"]' : '[data-day="' + ds.day + '"]');
       if (again) again.focus({preventScroll: true});
@@ -735,11 +949,18 @@ if (typeof document !== "undefined") (() => {
     const again = openId ? $("pstar") : $("list").querySelector('[data-star="' + id + '"]');
     if (again) again.focus({preventScroll: true});
   }
-  $("list").addEventListener("click", e => {
+  function openPlace(e) {
     if (e.target.closest("[data-star]")) { toggleStar(e); return; }
     const a = e.target.closest("a[data-place]"); if (!a || e.metaKey || e.ctrlKey || e.shiftKey || e.button) return;
     e.preventDefault(); go(a.dataset.place);
-  });
+  }
+  $("list").addEventListener("click", openPlace); $("pins").addEventListener("click", openPlace);
+  /* map or list: the choice is kept on the phone */
+  $("views").addEventListener("click", e => { const b = e.target.closest("[data-view]"); if (!b) return; mode = P.cleanView(b.dataset.view); save(KEY_VIEW, mode); render(); b.focus({preventScroll: true}); });
+  /* the labels' places depend on the screen's width and on the size of its text: plan again when either changes */
+  function replan() { if (openId || mode !== "map") return; const was = plan.key; mapPlan(); if (plan.key !== was) render(); }
+  window.addEventListener("resize", replan);
+  try { if (document.fonts && document.fonts.ready) document.fonts.ready.then(replan, () => {}); } catch (e) {}
   $("pstar").addEventListener("click", toggleStar);
 
   /* ---- one place, the About panel and the phone's Back button. The address after # says what is open:
@@ -759,7 +980,7 @@ if (typeof document !== "undefined") (() => {
     if (about) { if (focus) sheet.focus(); return; }
     if (was !== openId) {
       if (openId) { window.scrollTo(0, 0); if (focus) $("pname").focus({preventScroll: true}); }
-      else { window.scrollTo(0, listScroll); const a = was && $("list").querySelector('[data-place="' + was + '"]'); if (focus && a) a.focus({preventScroll: true}); }
+      else { window.scrollTo(0, listScroll); const a = was && ($("map").hidden ? $("list") : $("pins")).querySelector('[data-place="' + was + '"]'); if (focus && a) a.focus({preventScroll: true}); }
     } else if (focus && lastFocus && document.contains(lastFocus)) lastFocus.focus({preventScroll: true});
   }
   /* open something: a new step in the phone's history, so that Back closes it */
