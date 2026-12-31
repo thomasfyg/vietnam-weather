@@ -353,25 +353,26 @@ const Pure = (() => {
      name: each place's name in the label type; view: the longest line about mountain views; probe: the ten digits
      in a row, bold; then the widest digit, the degree sign and the minus in the number type, bold (7) and semibold (6). */
   const MAP_EM = {name: {"hanoi": 2.905, "sapa": 2.623, "ha-giang": 4.577, "dong-van": 4.843, "ha-long": 6.312, "ninh-binh": 4.621, "phong-nha": 5.388, "hue": 1.917, "da-nang": 4.264, "hoi-an": 3.24, "nha-trang": 5.211, "da-lat": 3.349, "mui-ne": 3.327, "ho-chi-minh-city": 8.171, "mekong-delta": 6.916, "phu-quoc": 4.76, "con-dao": 4.297},
-    view: 6.517, probe: 4.256, d7: 0.484, g7: 0.359, m7: 0.331, d6: 0.459, g6: 0.359, m6: 0.325};
+    view: 9.781, probe: 4.256, d7: 0.484, g7: 0.359, m7: 0.331, d6: 0.459, g6: 0.359, m6: 0.325};
   /* MAP METRICS END */
 
-  /* The few words about mountain views that fit on the map, after a small drawing of a peak: when they are likely
-     ("from 9 AM", "9 AM–3 PM", "all day"), or that they are not ("in cloud", "hidden"). */
+  /* The few words about mountain views that fit on the map. They say what they are about, so that they need no key:
+     when views are likely ("Views from 9 AM", "Views 9 AM–3 PM", "Views all day"), or that they are not ("In cloud",
+     "Views hidden"). */
   function viewTiny(v) {
     if (!v) return "";
-    return v.kind === "all" ? "all day" : v.kind === "until" ? "until " + hourLabel(v.to) : v.kind === "from" ? "from " + hourLabel(v.from)
-      : v.kind === "window" ? hourLabel(v.from) + "–" + hourLabel(v.to) : v.kind === "none" ? "in cloud" : "hidden";
+    return v.kind === "all" ? "Views all day" : v.kind === "until" ? "Views until " + hourLabel(v.to) : v.kind === "from" ? "Views from " + hourLabel(v.from)
+      : v.kind === "window" ? "Views " + hourLabel(v.from) + "–" + hourLabel(v.to) : v.kind === "none" ? "In cloud" : "Views hidden";
   }
   /* A label's box in CSS pixels, for text `scale` times the usual size. It is sized for the longest thing it may ever
-     hold (a low like -10°, a high in its hot mark, the longest views line), so the map does not shift from day to day.
+     hold (a low like -10° in its cold mark, the longest views line), so the map does not shift from day to day.
      These numbers are the stylesheet's: .pin, .pin-n, .pin-w, .pin-v. */
-  const PIN = {padX: 6, padY: 4, edge: 1, name: 13, nameLine: 1.25, hi: 18, lo: 15, numLine: 1.15, icon: 20, gap: 4, mark: 3, view: 12, viewLine: 1.3, peak: 1.3, slack: 1.03};
+  const PIN = {padX: 6, padY: 4, edge: 1, name: 13, nameLine: 1.25, hi: 18, lo: 15, numLine: 1.15, icon: 20, gap: 4, mark: 3, view: 12, viewLine: 1.3, slack: 1.03};
   function pinSize(place, scale) {
     const s = scale || 1, E = MAP_EM, T = PIN;
     const hi = Math.max(2 * E.d7 + E.g7, E.m7 + E.d7 + E.g7) * T.hi, lo = (E.m6 + 2 * E.d6 + E.g6) * T.lo;
     const row = T.icon + T.gap + hi + 2 * T.mark + T.gap + lo + 2 * T.mark;
-    const name = (E.name[place.id] || 0) * T.name, words = Math.max(name, place.mountain ? (E.view + T.peak) * T.view : 0);
+    const name = (E.name[place.id] || 0) * T.name, words = Math.max(name, place.mountain ? E.view * T.view : 0);
     /* min: the narrowest the label can ever be drawn (its name, or a picture and two short numbers) */
     const least = Math.max(name, T.icon + T.gap + (E.d7 + E.g7) * T.hi + 2 * T.mark + T.gap + (E.d6 + E.g6) * T.lo + 2 * T.mark);
     return {min: Math.floor((2 * T.padX + least) * s + 2 * T.edge), w: Math.ceil((2 * T.padX + Math.max(row, words) * T.slack) * s + 2 * T.edge),
@@ -430,7 +431,8 @@ const Pure = (() => {
       it.options = list.sort((a, b) => a.cost - b.cost);
     }
     /* The search: always settle next the place with the fewest spots left, cheapest spot first, and strike from the
-       others every spot that the choice rules out. It keeps the cheapest whole set it finds in a fixed number of steps. */
+       others every spot that the choice rules out. It keeps the cheapest whole set it finds in a fixed number of steps,
+       and looks a while longer when it has found none yet. */
     const agree = (c, o) => !boxesTouch(c.box, o.box, PIN_GAP) && !segHitsBox(c.line.x1, c.line.y1, c.line.x2, c.line.y2, o.box, 1.5) && !segHitsBox(o.line.x1, o.line.y1, o.line.x2, o.line.y2, c.box, 1.5) && !segsCross(c.line, o.line);
     let best = null, bestCost = Infinity, steps = 0;
     const pick = new Array(items.length);
@@ -441,7 +443,7 @@ const Pure = (() => {
       if (floor >= bestCost) return;
       const cur = live[m], rest = live.filter((_, j) => j !== m);
       for (const c of cur.list) {
-        if (steps > 700 || floor - cur.list[0].cost + c.cost >= bestCost) return;
+        if (steps > (best ? 700 : 2000) || floor - cur.list[0].cost + c.cost >= bestCost) return;
         steps += 1;
         const next = [];
         for (const r of rest) { const list = r.list.filter(o => agree(c, o)); if (!list.length) break; next.push({i: r.i, list}); }
@@ -726,7 +728,7 @@ if (typeof document !== "undefined") (() => {
     return s;
   }
   /* ---- the map ---- */
-  const PEAK = "M1 10.2 5 3.4l2.2 3.4 1.4-1.9 4 5.3Z", DROP = "M4 .6C6 3.2 7.4 4.8 7.4 6.6a3.4 3.4 0 0 1-6.8 0C.6 4.8 2 3.2 4 .6Z";
+  const DROP = "M4 .6C6 3.2 7.4 4.8 7.4 6.6a3.4 3.4 0 0 1-6.8 0C.6 4.8 2 3.2 4 .6Z";
   /* The policy in the page's head forbids style attributes written in markup. Setting a position through the
      element's own style object, as here and only here, is allowed by it: the labels' places are worked out on the phone. */
   function put(e, o) { for (const k in o) e.style[k] = o[k]; }
@@ -780,13 +782,11 @@ if (typeof document !== "undefined") (() => {
         if (d.sky) ico.appendChild(icon(d.sky.icon));
         if (P.mapDrop(d)) { const drop = svg("0 0 8 10", "pin-drop"); path(drop, "m-drop", DROP); ico.appendChild(drop); }
         row.appendChild(ico);
-        row.appendChild(el("span", "pin-hi" + (d.hotFeel ? " hot" : ""), P.degrees(d.hi)));
+        row.appendChild(el("span", "pin-hi", P.degrees(d.hi)));
         row.appendChild(el("span", "pin-lo" + (d.cold ? " cold" : ""), P.degrees(d.lo)));
         a.appendChild(row);
         if (d.view) {
-          const line = el("span", "pin-v " + (d.view.good ? "good" : "bad")), peak = svg("0 0 14 12", "pin-peak"); path(peak, "m-peak", PEAK);
-          line.appendChild(peak); line.appendChild(document.createTextNode(P.viewTiny(d.view)));
-          a.appendChild(line);
+          a.appendChild(el("span", "pin-v " + (d.view.good ? "good" : "bad"), P.viewTiny(d.view)));
         }
       } else a.appendChild(el("span", "bone"));            // waiting: the name and a grey bar, nothing that could be taken for weather
       li.appendChild(a); frag.appendChild(li);

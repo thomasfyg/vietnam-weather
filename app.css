@@ -26,7 +26,7 @@
   --cold-bg:#DCE8FB; --cold-ink:#123E8C; --hot-bg:#FFE2CF; --hot-ink:#8A2A00; --chip-bg:#E9E4D6;
   --good:#17663A; --rain:#1A5AA8; --warn-bg:#FFE7B8; --warn-ink:#6B3200; --cloud-bg:#E6E6F1;
   --i-sun:#F5B31F; --i-edge:#B27300; --i-cloud:#7C84BE; --i-moon:#6A72B4; --i-drop:#1D6FD0;
-  --map-sea:#E4EAF6; --map-wave:#B9C5E6; --map-land:#2B3990; --map-line:#4D5180; --map-dot:#FFD25A; --map-dot-edge:#141C55; --map-pin-edge:#7C84BE;
+  --map-sea:#EFECE4; --map-wave:#DAD7D6; --map-land:#BAC1E4; --map-coast:#6E7AC6; --map-line:#5B6094; --map-dot:#2B3990; --map-dot-edge:#FFFDF8; --map-pin-edge:#898EB8; --map-pin-star:#4D5180;
   --night:0;
   --focus:var(--accent);
   --display:"Barlow Condensed","Roboto Condensed","Arial Narrow",system-ui,sans-serif;
@@ -44,10 +44,10 @@
     --sky:#161B4F; --far:#36408A; --mid:#10153F; --near:#090B26; --mist:rgba(214,220,255,.3);
     --on-field:#F6F2E7; --soft:rgba(246,242,231,.8); --gold:#F7C857; --disc:#F3ECD2; --lit:rgba(246,242,231,.1);
     --accent:#98A4FF; --on-accent:#0C0F2E;
-    --cold-bg:#1B3A78; --cold-ink:#D8E6FF; --hot-bg:#6B2A0A; --hot-ink:#FFDCC7; --chip-bg:#242A5E;
+    --cold-bg:#1D2D62; --cold-ink:#B9D2FF; --hot-bg:#6B2A0A; --hot-ink:#FFDCC7; --chip-bg:#242A5E;
     --good:#7FDCA0; --rain:#8CBEFF; --warn-bg:#5A3A00; --warn-ink:#FFE2A8; --cloud-bg:#1D2252;
     --i-sun:#FFD25A; --i-edge:#FFD25A; --i-cloud:#C5CAF2; --i-moon:#EDE6C8; --i-drop:#7DB6FF;
-    --map-sea:#0A0D29; --map-wave:#232A63; --map-land:#5562B8; --map-line:#A8AEDC; --map-dot:#F7C857; --map-dot-edge:#090B26; --map-pin-edge:#5E68B8;
+    --map-sea:#0A0D29; --map-wave:#191E4C; --map-land:#252C68; --map-coast:#4E59A8; --map-line:#7F87BD; --map-dot:#C5CAF2; --map-dot-edge:#090B26; --map-pin-edge:#535C99; --map-pin-star:#98A0D6;
     --night:1;
     color-scheme:dark;
   }
@@ -111,32 +111,32 @@ a{color:inherit}
 .sorts button[aria-pressed="true"]{background:var(--surface);border-color:var(--accent);color:var(--ink);font-weight:600}
 
 /* ---- the map ----
-   The country as one indigo shape on a pale sea, the same flat drawing as the ridges in the title strip. Every place
-   has a gold dot where it truly is. Its label is a small card beside it, in the sea or past the land border, tied to
-   the dot by a line, because the places crowd: the script (mapLayout) finds each card a spot where it covers no other
+   The country as quiet ground: a soft indigo shape with a finer, clearer coast, on a sea that is nearly the page. The
+   land, the dots, the lines and the cards' edges are all the one indigo, so that the sun, the rain and the numbers are
+   what the eye meets. Every place has a dot where it truly is. Its label is a small card beside it, in the sea or past
+   the land border, tied to the dot by a line, because the places crowd: the script (mapLayout) finds each card a spot where it covers no other
    card and no dot, for this screen's width and text size, and sets the cards' places and the size of their type.
    Inside a card every measure is in em, so that the card is exactly as big as the script reckoned. */
 .app.on-map .scene{height:30px}
 .map{margin-top:6px;background:var(--map-sea)}
 .map-box{position:relative;margin:0 auto;max-width:100%}
 .map-art{position:absolute;left:0;top:0;width:100%;height:100%}
-.m-land{fill:var(--map-land)}
+.m-land{fill:var(--map-land);stroke:var(--map-coast);stroke-width:1;stroke-linejoin:round;vector-effect:non-scaling-stroke}
 .m-wave{fill:none;stroke:var(--map-wave);stroke-width:1.2;stroke-linecap:round}
-.m-tie-edge{fill:none;stroke:var(--map-dot-edge);stroke-width:3.2;stroke-linecap:round}
-.m-tie{fill:none;stroke:var(--map-dot);stroke-width:1.3;stroke-linecap:round}
+.m-tie-edge{fill:none;stroke:var(--map-dot-edge);stroke-width:3;stroke-linecap:round;stroke-opacity:.55}
+.m-tie{fill:none;stroke:var(--map-line);stroke-width:1.2;stroke-linecap:round}
 .m-dot{fill:var(--map-dot);stroke:var(--map-dot-edge);stroke-width:1.4}
-.m-star{fill:var(--gold);stroke:var(--map-dot-edge);stroke-width:2;stroke-linejoin:round;paint-order:stroke}
+.m-star{fill:var(--map-dot);stroke:var(--map-dot-edge);stroke-width:2;stroke-linejoin:round;paint-order:stroke}
 .m-drop{fill:var(--i-drop);stroke:var(--icon-bg,var(--surface));stroke-width:1.2;paint-order:stroke}
-.m-peak{fill:currentColor;stroke:currentColor;stroke-width:1.5;stroke-linejoin:round}
 .pins{position:absolute;left:0;top:0;width:100%;height:100%;font-size:1rem}
 .pin-i{position:absolute}
 .pin{position:absolute;top:0;bottom:0;max-width:100%;padding:.25em .375em;display:flex;flex-direction:column;justify-content:center;
   background:var(--surface);color:var(--ink);border:1px solid var(--map-pin-edge);border-radius:.5em;text-decoration:none;white-space:nowrap}
 .from-left .pin{left:0} .from-right .pin{right:0}
-/* the focus ring has a dark and a gold band: one of them shows on the sea, the other on the land */
+/* the focus ring has two bands, the dot's colour and its edge's: one of them shows on the sea, the other on the land */
 .pin:focus-visible{z-index:1;outline:3px solid var(--map-dot-edge);outline-offset:0;box-shadow:0 0 0 6px var(--map-dot)}
 .pin:active{background:var(--paper)}
-.pin.starred{border-color:var(--i-edge);box-shadow:inset 0 0 0 1px var(--i-edge)}
+.pin.starred{border-color:var(--map-pin-star);box-shadow:inset 0 0 0 1px var(--map-pin-star)}
 .pins.unsure .pin{border-style:dashed}
 .pin.ghost{color:var(--muted)}
 .pin .bone{width:3.25em;height:.5em;margin:.4em 0 .2em}
@@ -147,22 +147,12 @@ a{color:inherit}
 .pin-hi,.pin-lo{font-family:var(--display);line-height:1.15;border-radius:.3em}
 .pin-hi{font-weight:700;font-size:1.125em;padding:0 .1667em}
 .pin-lo{font-weight:600;font-size:.9375em;padding:0 .2em;color:var(--muted)}
-.pin-hi.hot{background:var(--hot-bg);color:var(--hot-ink)}
 .pin-lo.cold{background:var(--cold-bg);color:var(--cold-ink)}
 .pin.doubt .pin-hi,.pin.doubt .pin-lo{font-style:italic}
-.pin-v{display:flex;align-items:center;font-size:.75em;line-height:1.3;font-weight:600}
-.pin-v.good{color:var(--good)} .pin-v.bad{color:var(--muted)}
-.pin-peak{flex:none;width:1em;height:.857em;margin-right:.3em;overflow:visible}
-.pin-v.bad .m-peak{fill:none}
+.pin-v{font-size:.75em;line-height:1.3;font-weight:600}
+.pin-v.good{color:var(--ink)} .pin-v.bad{color:var(--muted)}
 .probe{position:absolute;left:0;top:0;visibility:hidden;pointer-events:none;white-space:nowrap;font-size:1rem}
 .probe span{display:inline-block;padding:0}
-/* the key under the map */
-.map-key{display:flex;flex-wrap:wrap;gap:4px 14px;padding:12px max(var(--gut),var(--safe-r)) 14px max(var(--gut),var(--safe-l));background:var(--paper);border-top:1px solid var(--line);font-size:.75rem;line-height:1.5;color:var(--muted)}
-.map-key li{display:flex;align-items:center;gap:6px}
-.map-key li:first-child{flex:1 0 100%;color:var(--ink);font-weight:500}
-.k{flex:none;width:.875rem;height:.875rem;border-radius:4px;overflow:visible}
-.k-cold{background:var(--cold-bg);box-shadow:inset 0 0 0 1px var(--cold-ink)} .k-hot{background:var(--hot-bg);box-shadow:inset 0 0 0 1px var(--hot-ink)}
-.map-key .m-peak{color:var(--good)}
 
 /* ---- the places ---- */
 .list{min-height:40vh}

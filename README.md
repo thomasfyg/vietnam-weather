@@ -30,7 +30,7 @@ How the words are chosen:
 
 ## The map
 
-The first screen is a map of Vietnam with a dot where each of the 17 places is and a label beside it: the sky by day, the high, the low, and for Sapa, Dong Van and Da Lat when mountain views are likely. A blue low is a cold night, an orange high a day that feels much hotter than it reads, a drop means some rain that the picture does not show (light, or after dark), and a starred place has a star for its dot. Tap a label to open the place. The Map / List switch under the day picker is remembered on the phone.
+The first screen is a map of Vietnam with a dot where each of the 17 places is and a label beside it: the sky by day, the high, the low, and for Sapa, Dong Van and Da Lat a few words on when mountain views are likely. The land, the dots, the lines and the labels' edges are kept to one quiet indigo, so that the weather and the temperatures are what stands out. Tap a label to open the place. The Map / List switch under the day picker is remembered on the phone.
 
 - Map outline from Natural Earth (naturalearthdata.com), which is in the public domain. Only Vietnam's own outline is drawn: no neighbours, no borders of theirs, no place that is not in the list.
 - The outline and the dots are put on the page by one function (`mapXY` in `app.js`), with longitude scaled by the cosine of 16 degrees, so a dot sits where the place truly is.
