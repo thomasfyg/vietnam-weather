@@ -6,7 +6,7 @@
    The converter lives on the same site in another folder: this worker only ever touches caches named "vnweather-...",
    and only answers for files inside its own folder. The forecast itself is not kept here: the page keeps the last
    good one in the phone's storage, with the time it was fetched. */
-const VERSION = "v1";
+const VERSION = "v2";
 const CACHE = "vnweather-" + VERSION;
 const PAGE = "./index.html";
 /* every file the app needs; one missing file fails the install and the old version stays */

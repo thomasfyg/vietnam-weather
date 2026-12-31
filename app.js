@@ -41,8 +41,8 @@ const Pure = (() => {
 
   /* ---- the request. One call for every place; the answer is a list in the same order. ---- */
   const API = "https://api.open-meteo.com/v1/forecast";
-  const CURRENT = ["temperature_2m", "apparent_temperature", "relative_humidity_2m", "weather_code", "is_day", "precipitation", "wind_speed_10m", "visibility"];
-  const HOURLY = ["temperature_2m", "apparent_temperature", "precipitation", "precipitation_probability", "weather_code", "cloud_cover_low", "visibility", "wind_speed_10m", "is_day"];
+  const CURRENT = ["temperature_2m", "apparent_temperature", "relative_humidity_2m", "weather_code", "is_day", "precipitation", "wind_speed_10m", "visibility", "cloud_cover_low", "cloud_cover_mid"];
+  const HOURLY = ["temperature_2m", "apparent_temperature", "precipitation", "precipitation_probability", "weather_code", "cloud_cover_low", "cloud_cover_mid", "visibility", "wind_speed_10m", "is_day"];
   const DAILY = ["temperature_2m_max", "temperature_2m_min", "apparent_temperature_max", "apparent_temperature_min", "precipitation_sum", "precipitation_probability_max", "wind_speed_10m_max", "uv_index_max", "sunrise", "sunset"];
   function buildUrl(places) {
     const ps = places || PLACES;
@@ -125,7 +125,7 @@ const Pure = (() => {
         const hourly = {
           temp: series(h, "temperature_2m", hn, RANGE.temp), feel: series(h, "apparent_temperature", hn, [-60, 70]),
           rain: series(h, "precipitation", hn, RANGE.rain), pct: series(h, "precipitation_probability", hn, RANGE.pct),
-          code: series(h, "weather_code", hn, RANGE.code, true), low: series(h, "cloud_cover_low", hn, RANGE.pct),
+          code: series(h, "weather_code", hn, RANGE.code, true), low: series(h, "cloud_cover_low", hn, RANGE.pct), mid: series(h, "cloud_cover_mid", hn, RANGE.pct),
           vis: series(h, "visibility", hn, RANGE.vis), wind: series(h, "wind_speed_10m", hn, RANGE.wind), day: series(h, "is_day", hn, RANGE.flag, true)
         };
         if (hourly.temp.slice(0, 48).filter(x => x != null).length < Math.min(24, hn)) throw new Error("too many gaps");
@@ -141,13 +141,13 @@ const Pure = (() => {
         const c = a.current;
         if (c && typeof c === "object" && !isNaN(localToMs(c.time))) {
           if (!within(c.temperature_2m, RANGE.temp) || !within(c.apparent_temperature, [-60, 70]) || !within(c.relative_humidity_2m, RANGE.pct) || !within(c.weather_code, RANGE.code) ||
-            !within(c.is_day, RANGE.flag) || !within(c.precipitation, RANGE.rain) || !within(c.wind_speed_10m, RANGE.wind) || !within(c.visibility, RANGE.vis)) throw new Error("odd current reading");
+            !within(c.is_day, RANGE.flag) || !within(c.precipitation, RANGE.rain) || !within(c.wind_speed_10m, RANGE.wind) || !within(c.visibility, RANGE.vis) || !within(c.cloud_cover_low, RANGE.pct) || !within(c.cloud_cover_mid, RANGE.pct)) throw new Error("odd current reading");
           const v = x => x == null ? null : x;
-          cur = {time: c.time, temp: v(c.temperature_2m), feel: v(c.apparent_temperature), hum: v(c.relative_humidity_2m), code: v(c.weather_code), day: v(c.is_day), rain: v(c.precipitation), wind: v(c.wind_speed_10m), vis: v(c.visibility)};
+          cur = {time: c.time, temp: v(c.temperature_2m), feel: v(c.apparent_temperature), hum: v(c.relative_humidity_2m), code: v(c.weather_code), day: v(c.is_day), rain: v(c.precipitation), wind: v(c.wind_speed_10m), vis: v(c.visibility), low: v(c.cloud_cover_low), mid: v(c.cloud_cover_mid)};
         }
         return {id: p.id, elev: num(a.elevation) ? Math.round(a.elevation) : null, cur, h: hourly, d: daily};
       });
-      return {ok: true, data: {v: 1, at: now, days, places: out}};
+      return {ok: true, data: {v: 2, at: now, days, places: out}};
     } catch (e) {
       return {ok: false, reason: String(e && e.message || e)};
     }
@@ -156,12 +156,12 @@ const Pure = (() => {
   function cleanSaved(x, places) {
     const ps = places || PLACES;
     try {
-      if (!x || x.v !== 1 || !num(x.at) || !Array.isArray(x.days) || !x.days.length || !x.days.every(isDate) || !Array.isArray(x.places) || x.places.length !== ps.length) return null;
+      if (!x || x.v !== 2 || !num(x.at) || !Array.isArray(x.days) || !x.days.length || !x.days.every(isDate) || !Array.isArray(x.places) || x.places.length !== ps.length) return null;
       const n = x.days.length;
       for (let i = 0; i < ps.length; i += 1) {
         const p = x.places[i];
         if (!p || p.id !== ps[i].id || !p.h || !p.d) return null;
-        for (const k of ["temp", "feel", "rain", "pct", "code", "low", "vis", "wind", "day"]) if (!Array.isArray(p.h[k]) || p.h[k].length !== n * 24) return null;
+        for (const k of ["temp", "feel", "rain", "pct", "code", "low", "mid", "vis", "wind", "day"]) if (!Array.isArray(p.h[k]) || p.h[k].length !== n * 24) return null;
         for (const k of ["hi", "lo", "feelHi", "feelLo", "mm", "pct", "wind", "uv", "rise", "set"]) if (!Array.isArray(p.d[k]) || p.d[k].length !== n) return null;
       }
       return x;
@@ -183,13 +183,20 @@ const Pure = (() => {
     if (WET[c]) return WET[c];
     return c === 45 || c === 48 ? "fog" : c === 0 || c === 1 ? "clear" : c === 2 ? "part" : "cloud";
   }
+  /* The service calls it overcast (code 3) even when all of it is thin cloud, very high up, that the sun shines through.
+     Then low and middle cloud together cover little of the sky, and "partly sunny" is the truer word. */
+  const VEIL = 60;
+  function skyKind(code, low, mid) {
+    const k = codeKind(code);
+    return k === "cloud" && low != null && mid != null && 100 - (100 - low) * (100 - mid) / 100 < VEIL ? "part" : k;
+  }
   const isWet = k => k === "drizzle" || k === "rain" || k === "snow" || k === "storm";
   const VIEW_MIN = 4000, CLOUD_VIS = 1000, LOW_DECK = 95;
   /* one hour. inCloud: you are in fog or, in a mountain town, inside the cloud. clear: far things can be seen. */
   function hourState(p, i, h, mountain) {
     const k = i * 24 + h, a = p.h;
-    const o = {h, temp: a.temp[k], feel: a.feel[k], rain: a.rain[k], pct: a.pct[k], code: a.code[k], low: a.low[k], vis: a.vis[k], wind: a.wind[k], day: a.day[k]};
-    o.kind = codeKind(o.code);
+    const o = {h, temp: a.temp[k], feel: a.feel[k], rain: a.rain[k], pct: a.pct[k], code: a.code[k], low: a.low[k], mid: a.mid[k], vis: a.vis[k], wind: a.wind[k], day: a.day[k]};
+    o.kind = skyKind(o.code, o.low, o.mid);
     const thick = o.vis != null && o.vis < CLOUD_VIS, deck = !!mountain && o.low != null && o.low >= LOW_DECK;
     o.known = o.code != null || o.vis != null;
     o.inCloud = o.known && (thick || o.kind === "fog" || deck);
@@ -272,8 +279,8 @@ const Pure = (() => {
     if (x.look === "part") return x.day === 0 ? "moonpart" : "part";
     return x.look;
   }
-  function nowWords(code, isDay) {
-    const k = codeKind(code);
+  function nowWords(code, isDay, low, mid) {
+    const k = skyKind(code, low, mid);
     return k == null ? "" : {clear: isDay === 0 ? "Clear" : "Sunny", part: "Partly cloudy", cloud: "Cloudy", fog: "Fog", drizzle: "Drizzle", rain: "Rain", snow: "Snow or sleet", storm: "Thunderstorm"}[k];
   }
 
@@ -373,7 +380,7 @@ const Pure = (() => {
 
   return {MIN, HOUR, DAY, FRESH, NOW_MAX, MANUAL_GAP, FAIL_GAP, DAYS, LESS_SURE_FROM, PLACES, REGIONS, placeById, API, CURRENT, HOURLY, DAILY, buildUrl,
     vn, dayNumber, addDays, localMinutes, localToMs, clock, hourLabel, clockOfMinutes, shortDay, longDay, pickLabel, dayName, whenText,
-    readAnswer, cleanSaved, liveDays, canShowNow, codeKind, hourState, isLight, rainOf, mmText, pctText, rainLine, skyOf, hourIcon, nowWords, viewOf,
+    readAnswer, cleanSaved, liveDays, canShowNow, codeKind, skyKind, hourState, isLight, rainOf, mmText, pctText, rainLine, skyOf, hourIcon, nowWords, viewOf,
     dayOf, degrees, windWords, sunWords, metres, orderRows, cleanStars, cleanSort, autoDue, manualDue, statusOf, installMode, COLD, VERY_COLD, HOT_FEEL};
 })();
 /* ===== PURE LOGIC END ===== */
@@ -553,7 +560,7 @@ if (typeof document !== "undefined") (() => {
     for (const d of v.days) {
       const b = el("button", "day" + (d.i >= P.LESS_SURE_FROM ? " unsure" : "")); b.type = "button"; b.dataset.day = d.date;
       b.setAttribute("aria-pressed", v.day && d.date === v.day.date ? "true" : "false");
-      b.setAttribute("aria-label", P.dayName(d.date, v.today) + ", " + P.longDay(d.date));
+      const near = P.dayName(d.date, v.today); b.setAttribute("aria-label", (near === "Today" || near === "Tomorrow" ? near + ", " : "") + P.longDay(d.date));
       b.appendChild(el("span", "dow", P.pickLabel(d.date, v.today)));
       b.appendChild(el("span", "dom", String(+d.date.slice(8))));
       box.appendChild(b);
@@ -628,9 +635,9 @@ if (typeof document !== "undefined") (() => {
     if (P.canShowNow(v.data, v.t) && cur && cur.temp != null) {
       nowBox.hidden = false;
       $("nowTemp").textContent = P.degrees(cur.temp);
-      const look = P.hourIcon({look: P.codeKind(cur.code), day: cur.day});
+      const look = P.hourIcon({look: P.skyKind(cur.code, cur.low, cur.mid), day: cur.day});
       const pic = $("nowIcon"); pic.textContent = ""; if (look) pic.appendChild(icon(look, "on-field"));
-      $("nowSky").textContent = P.nowWords(cur.code, cur.day);
+      $("nowSky").textContent = P.nowWords(cur.code, cur.day, cur.low, cur.mid);
       $("nowMore").textContent = [cur.feel != null ? "Feels like " + P.degrees(cur.feel) : "", cur.wind != null ? "wind " + Math.round(cur.wind) + " km/h" : "", cur.hum != null ? "humidity " + Math.round(cur.hum) + "%" : ""].filter(Boolean).join(" · ");
     }
     $("pnone").hidden = !nowBox.hidden;

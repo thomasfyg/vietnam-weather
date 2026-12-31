@@ -23,7 +23,7 @@ Address: https://thomasfyg.github.io/vietnam-weather/
 
 How the words are chosen:
 
-- Sky: from the daylight hours only (sunrise to sunset), so a foggy dawn does not hide a sunny day.
+- Sky: from the daylight hours only (sunrise to sunset), so a foggy dawn does not hide a sunny day. Thin cloud very high up, which the sun shines through, does not count as "cloudy".
 - Rain: one word from the day's amount and chance together. The amount is only printed beside a wet word, and the chance only when it is 30% or more.
 - Mountain views (Sapa, Dong Van, Da Lat): an hour counts as "in cloud" when you can see less than 1 km, when fog is forecast, or when low cloud covers 95% or more of the sky; as "clear" when you can see 4 km or more. The longest clear stretch of the day gives the times.
 - Cold night: a low of 12° or less.
